@@ -1,12 +1,13 @@
 import { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import { useAgent } from "agents/react";
 import { useAgentChat } from "@cloudflare/ai-chat/react";
-import { useCallback, useState, useRef, useEffect } from "react";
+import { useCallback, useState, useRef, useEffect, useMemo } from "react";
 import Canvas from "./components/Canvas";
 import ChatPanel from "./components/chat/ChatPanel";
 import AuthScreen from "./auth/AuthScreen";
 import { useAuth } from "./auth/useAuth";
 import type { RateLimitState } from "./rate-limit";
+import { serializeCanvasState } from "./context/canvas-state";
 import "./App.css";
 import {
   CaptureUpdateAction,
@@ -49,6 +50,20 @@ function Workspace({
     agent,
     headers: { Authorization: `Bearer ${accessToken}` },
   });
+
+  const sendWithCanvas = useMemo(
+    () => (msg: { role: "user"; parts: { type: "text"; text: string }[] }) => {
+      const elements = excalidrawAPI?.getSceneElements() ?? [];
+      sendMessage({
+        ...msg,
+        parts: [
+          ...msg.parts,
+          { type: "data-canvas-state", data: { elements } },
+        ],
+      });
+    },
+    [sendMessage, excalidrawAPI],
+  );
 
   useEffect(() => {
     if (!excalidrawAPI) return;
@@ -109,13 +124,15 @@ function Workspace({
       </div>
       <ChatPanel
         messages={messages}
-        sendMessage={sendMessage}
+        sendMessage={sendWithCanvas}
         status={status}
         rateLimit={rateLimit ?? agent.state}
       />
     </div>
   );
 }
+
+function stripNulls(obj: any) {}
 
 export default function App() {
   const { session, loading } = useAuth();
@@ -133,9 +150,6 @@ export default function App() {
   }
 
   return (
-    <Workspace
-      userId={session.user.id}
-      accessToken={session.access_token}
-    />
+    <Workspace userId={session.user.id} accessToken={session.access_token} />
   );
 }
