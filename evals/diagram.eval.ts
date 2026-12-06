@@ -7,6 +7,7 @@ import { createOpenAI } from "@ai-sdk/openai";
 import { runAgent } from "../src/agent-core";
 import { buildMessages } from "./buildMessage";
 import { schemaScorer } from "./scorers/schema";
+import { labelKeywordScorer } from "./scorers/labelKeywords";
 
 config({ path: ".dev.vars" });
 
@@ -30,5 +31,5 @@ Eval<any, any, any>("Diagram Agent", {
     });
     return { text: result.text, elements: result.elements };
   },
-  scores: [schemaScorer],
+  scores: [schemaScorer, labelKeywordScorer],
 });

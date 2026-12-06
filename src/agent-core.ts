@@ -8,6 +8,7 @@ import {
 } from "ai";
 import { tools } from "./tools";
 import { SYSTEM_PROMPT } from "./system-prompt";
+import { serializeCanvasState } from "./context/canvas-state";
 
 interface AgentArgs {
   model: LanguageModel;
@@ -15,19 +16,26 @@ interface AgentArgs {
   system?: string;
   canvasState?: any[];
   maxSteps?: number;
-  onFinish?: (event: { totalUsage: LanguageModelUsage }) => void | Promise<void>;
+  onFinish?: (event: {
+    totalUsage: LanguageModelUsage;
+  }) => void | Promise<void>;
+}
+
+function buildSystem(base: string, canvasState: unknown[] | undefined): string {
+  return `${base}\n\n# Current canvas state\n\n${serializeCanvasState(canvasState ?? [])}`;
 }
 
 export function streamAgent({
   model,
   messages,
-  system = SYSTEM_PROMPT,
+  canvasState,
+  system,
   maxSteps = 5,
   onFinish,
 }: AgentArgs) {
   return streamText({
     model,
-    system,
+    system: buildSystem(system, canvasState),
     messages,
     tools,
     stopWhen: stepCountIs(maxSteps),
@@ -44,7 +52,7 @@ export async function runAgent({
 }: AgentArgs) {
   const result = await generateText({
     model,
-    system,
+    system: buildSystem(system, canvasState),
     messages,
     tools,
     stopWhen: stepCountIs(maxSteps),
