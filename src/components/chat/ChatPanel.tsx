@@ -57,11 +57,7 @@ export default function ChatPanel({
             <span className="token-dot" />
             <span>{tokensRemaining.toLocaleString()} tokens left</span>
           </div>
-          <button
-            type="button"
-            className="chat-signout-btn"
-            onClick={signOut}
-          >
+          <button type="button" className="chat-signout-btn" onClick={signOut}>
             Sign Out
           </button>
         </div>

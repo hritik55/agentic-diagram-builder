@@ -6,7 +6,7 @@ import {
   type LanguageModelUsage,
   type ModelMessage,
 } from "ai";
-import { tools } from "./tools";
+import { buildTools } from "./tools";
 import { SYSTEM_PROMPT } from "./system-prompt";
 import { serializeCanvasState } from "./context/canvas-state";
 
@@ -37,7 +37,7 @@ export function streamAgent({
     model,
     system: buildSystem(system, canvasState),
     messages,
-    tools,
+    tools: buildTools(),
     stopWhen: stepCountIs(maxSteps),
     onFinish,
   });
