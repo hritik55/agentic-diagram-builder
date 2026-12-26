@@ -7,6 +7,7 @@ export { DesignAgent };
 interface ENV extends AuthEnv {
   DesignAgent: DurableObjectNamespace;
   OPENAI_API_KEY: string;
+  TAVILY_API_KEY?: string;
 }
 
 export default {
@@ -15,8 +16,10 @@ export default {
       (await routeAgentRequest(_request, _env, {
         // Verify the Supabase JWT and per-user room ownership before any
         // request reaches the Durable Object.
-        onBeforeConnect: (req, route) => authorizeAgentRequest(req, _env, route),
-        onBeforeRequest: (req, route) => authorizeAgentRequest(req, _env, route),
+        onBeforeConnect: (req, route) =>
+          authorizeAgentRequest(req, _env, route),
+        onBeforeRequest: (req, route) =>
+          authorizeAgentRequest(req, _env, route),
       })) || new Response("Not found", { status: 404 })
     );
   },

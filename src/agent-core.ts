@@ -6,7 +6,7 @@ import {
   type LanguageModelUsage,
   type ModelMessage,
 } from "ai";
-import { buildTools } from "./tools";
+import { buildTools, type ToolEnv } from "./tools";
 import { SYSTEM_PROMPT } from "./system-prompt";
 import { serializeCanvasState } from "./context/canvas-state";
 
@@ -16,28 +16,30 @@ interface AgentArgs {
   system?: string;
   canvasState?: any[];
   maxSteps?: number;
+  toolSet?: ReturnType<typeof buildTools>;
   onFinish?: (event: {
     totalUsage: LanguageModelUsage;
   }) => void | Promise<void>;
+  env?: ToolEnv;
 }
 
-function buildSystem(base: string, canvasState: unknown[] | undefined): string {
+function buildSystem(base: string, canvasState: any[] | undefined): string {
   return `${base}\n\n# Current canvas state\n\n${serializeCanvasState(canvasState ?? [])}`;
 }
 
 export function streamAgent({
   model,
   messages,
-  canvasState,
-  system,
+  system = SYSTEM_PROMPT,
   maxSteps = 5,
   onFinish,
+  env = {},
 }: AgentArgs) {
   return streamText({
     model,
-    system: buildSystem(system, canvasState),
+    system,
     messages,
-    tools: buildTools(),
+    tools: buildTools(env),
     stopWhen: stepCountIs(maxSteps),
     onFinish,
   });
@@ -49,12 +51,14 @@ export async function runAgent({
   canvasState,
   system = SYSTEM_PROMPT,
   maxSteps = 5,
+  toolSet,
+  env,
 }: AgentArgs) {
   const result = await generateText({
     model,
     system: buildSystem(system, canvasState),
     messages,
-    tools,
+    tools: toolSet ?? buildTools(env),
     stopWhen: stepCountIs(maxSteps),
   });
   return {

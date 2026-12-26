@@ -8,18 +8,21 @@ import {
 } from "ai";
 import { createOpenAI } from "@ai-sdk/openai";
 import { streamAgent } from "./agent-core";
-import { tools } from "./tools";
+import { buildTools } from "./tools";
 import { DEFAULT_TOKEN_BUDGET, type RateLimitState } from "./rate-limit";
 
 interface Env extends Cloudflare.Env {
   OPENAI_API_KEY: string;
+  TAVILY_API_KEY?: string;
 }
 
 type CanvasStatePart = { type: "data-canvas-state"; data: { elements: any } };
 
 function extractCanvasState(messages: UIMessage[]) {
   const last = messages.at(-1);
-  const part = last?.parts.find((p) => p.type === "data-canvas-state");
+  const part = last?.parts.find(
+    (p) => p.type === "data-canvas-state",
+  ) as unknown as CanvasStatePart | undefined;
   return part?.data.elements ?? [];
 }
 
@@ -56,11 +59,15 @@ export class DesignAgent extends AIChatAgent<Env, RateLimitState> {
     }
 
     const openai = createOpenAI({ apiKey: this.env.OPENAI_API_KEY });
-    const canvasState = extractCanvasState(this.messages);
+    //const canvasState = extractCanvasState(this.messages);
+    const toolSet = buildTools({ TAVILY_API_KEY: this.env.TAVILY_API_KEY });
+
     const result = streamAgent({
       model: openai("gpt-5.4-mini"),
       messages: await convertToModelMessages(this.messages),
-      canvasState,
+      toolSet,
+      env: { TAVILY_API_KEY: this.env.TAVILY_API_KEY },
+      //canvasState,
       onFinish: ({ totalUsage }) => {
         const latest = this.state ?? this.initialState;
         const promptTokens = totalUsage?.inputTokens ?? 0;
@@ -82,7 +89,7 @@ export class DesignAgent extends AIChatAgent<Env, RateLimitState> {
     });
 
     return createUIMessageStreamResponse({
-      stream: toUIMessageStream({ stream: result.stream, tools }),
+      stream: toUIMessageStream({ stream: result.stream, tools: toolSet }),
     });
   }
 }
