@@ -5,6 +5,7 @@
 // write results to a file
 
 import { tools } from "../src/tools";
+import { config } from "dotenv";
 import { join, dirname } from "node:path";
 import { SYSTEM_PROMPT } from "../src/system-prompt";
 import { createOpenAI } from "@ai-sdk/openai";
@@ -16,6 +17,7 @@ import { TestCase, EvalResult } from "./types";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = join(__dirname, "../evals");
 
+config({ path: ".dev.vars" });
 const openai = createOpenAI({ apiKey: process.env.OPENAI_API_KEY || "" });
 
 async function runTestCase(testCase: TestCase): Promise<EvalResult> {
